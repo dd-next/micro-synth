@@ -1,0 +1,73 @@
+# micro synth
+
+`micro synth` is a small, dependency-free browser synthesizer inspired by the
+warm, immediate feel of classic Japanese poly synths. It is an original Web
+Audio instrument, not a circuit-level emulation and not affiliated with any
+hardware manufacturer.
+
+## Run locally
+
+The site is static. Serve the repository root so Safari and other browsers
+use a normal HTTP origin:
+
+```bash
+python3 -m http.server 8000
+```
+
+Open <http://localhost:8000> and press **START AUDIO**. No microphone,
+recording, sample upload, backend or external dependency is used.
+
+## Controls
+
+- Press **1 2 3 4 / Q W E R / A S D F / Z X C V** for the 16 chromatic notes.
+- Hold several notes at once for chords. `KeyboardEvent.code` keeps the map
+  stable when the keyboard layout language changes.
+- `-` and `=` move the octave down and up. `Escape` or window blur releases
+  every held note.
+- On a phone, press the large 4×4 pads. Each pointer has its own note, so
+  multi-touch chords work; pointer cancel and page backgrounding release notes.
+- Switch OSC, FILTER, ENV, LFO and FX pages for the compact parameter groups.
+- **SAVE** stores a custom patch in `localStorage`; **RESET** restores FAT
+  BASS; **RANDOMIZE** creates constrained, playable variations.
+
+The default FAT BASS patch uses saw and pulse oscillators, a sub oscillator,
+short envelopes, a closed resonant filter, chorus and a small amount of drive.
+The engine supports eight voices by default, six at minimum, and steals the
+oldest active voice when the selected limit is reached.
+
+## Audio details
+
+AudioContext creation and resume happen from the explicit user gesture on
+START AUDIO. The engine handles suspended/interrupted contexts, visibility
+changes and the iOS audio-session unlock path. Each voice contains saw, custom
+pulse-width pulse, sub and optional noise sources, amplifier and filter
+envelopes, a high-pass filter, two cascaded low-pass stages, pitch/filter LFOs
+and a click-safe release. The master chain adds stereo modulated-delay chorus,
+saturation, compressor and a final soft clipper.
+
+## GitHub Pages
+
+The workflow in `.github/workflows/pages.yml` runs syntax/static checks on pull
+requests. A push to `main` must pass the same `check` job before the site is
+assembled as a Pages artifact and deployed. All asset paths are relative, so
+the site works from the repository subpath:
+
+```text
+https://OWNER.github.io/micro-synth/
+```
+
+## Checks
+
+```bash
+node --check src/main.js
+node scripts/check.js
+git diff --check
+```
+
+The static checker verifies local HTML and manifest assets, JavaScript syntax,
+duplicate declaration names and the presence of keyboard, touch, lifecycle
+and audio-engine markers.
+
+## License
+
+MIT.
