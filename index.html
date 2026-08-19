@@ -68,6 +68,7 @@
       </div>
     </section>
 
+    <div class="performance-grid">
     <section class="control-card" aria-label="Synth controls">
       <div class="section-heading">
         <div>
@@ -145,13 +146,19 @@
     <section class="keyboard-panel" aria-label="Chromatic keyboard">
       <div class="keyboard-heading">
         <div>
-          <span class="eyebrow">16 chromatic pads</span>
+          <span class="eyebrow" id="keyboardEyebrow">16 chromatic pads</span>
           <h2>KEYS</h2>
         </div>
-        <div class="octave-control" aria-label="Octave control">
-          <button id="octaveDown" type="button" aria-label="Octave down">−</button>
-          <span id="octaveControlLabel">OCT 3</span>
-          <button id="octaveUp" type="button" aria-label="Octave up">+</button>
+        <div class="keyboard-tools">
+          <div class="view-toggle" role="group" aria-label="Keyboard view">
+            <button class="is-active" id="padsViewButton" type="button" aria-pressed="true">PADS</button>
+            <button id="pianoViewButton" type="button" aria-pressed="false">PIANO</button>
+          </div>
+          <div class="octave-control" aria-label="Octave control">
+            <button id="octaveDown" type="button" aria-label="Octave down">−</button>
+            <span id="octaveControlLabel">OCT 3</span>
+            <button id="octaveUp" type="button" aria-label="Octave up">+</button>
+          </div>
         </div>
       </div>
       <div class="keyboard-grid" id="keyboardGrid" role="group" aria-label="16 chromatic notes">
@@ -172,11 +179,13 @@
         <button class="key" type="button" data-index="14"><span class="key-glyph">C</span><span class="key-note">D4</span></button>
         <button class="key" type="button" data-index="15"><span class="key-glyph">V</span><span class="key-note">D#4</span></button>
       </div>
+      <div class="piano-keyboard" id="pianoKeyboard" role="group" aria-label="Two octave piano keyboard" hidden></div>
       <div class="keyboard-footer">
-        <span><kbd>1 2 3 4</kbd> <kbd>Q W E R</kbd> <kbd>A S D F</kbd> <kbd>Z X C V</kbd></span>
+        <span id="keyMapHint"><kbd>1 2 3 4</kbd> <kbd>Q W E R</kbd> <kbd>A S D F</kbd> <kbd>Z X C V</kbd></span>
         <span><kbd>−</kbd><kbd>=</kbd> octave</span>
       </div>
     </section>
+    </div>
 
     <footer class="footer-note">Audio stays local · no microphone · hold multiple pads for chords</footer>
   </main>

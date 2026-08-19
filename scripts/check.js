@@ -50,7 +50,8 @@ for (const file of javascriptFiles) {
 if (!failures) pass(`node --check passed for ${javascriptFiles.length} JavaScript files`);
 
 const source = read('src/main.js');
-const visibleSource = `${source}\n${html}`;
+const styles = read('src/styles.css');
+const visibleSource = `${source}\n${html}\n${styles}`;
 const topLevelNames = new Map();
 for (const match of source.matchAll(/^ {2}(?:const|let|var|function|class)\s+([A-Za-z_$][\w$]*)/gm)) {
   const name = match[1];
@@ -60,7 +61,10 @@ const duplicateNames = [...topLevelNames.entries()].filter(([, count]) => count 
 if (duplicateNames.length) fail(`duplicate declaration names found: ${duplicateNames.join(', ')}`);
 else pass('no duplicate declaration names detected in the single runtime source');
 
-for (const required of ['START AUDIO', 'KeyboardEvent', 'pointerdown', 'pointercancel', 'visibilitychange', 'voiceBus', 'createDynamicsCompressor']) {
+for (const required of [
+  'START AUDIO', 'KeyboardEvent', 'pointerdown', 'pointercancel', 'visibilitychange',
+  'voiceBus', 'createDynamicsCompressor', 'PIANO_CODES', 'pianoKeyboard', 'setKeyboardView', '100dvh'
+]) {
   if (!visibleSource.includes(required)) fail(`project is missing expected runtime marker: ${required}`);
 }
 if (!failures) pass('keyboard, touch, lifecycle and audio markers are present');

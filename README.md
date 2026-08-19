@@ -26,6 +26,10 @@ recording, sample upload, backend or external dependency is used.
   every held note.
 - On a phone, press the large 4×4 pads. Each pointer has its own note, so
   multi-touch chords work; pointer cancel and page backgrounding release notes.
+- Use the **PADS / PIANO** switch to change to a real two-octave piano layout.
+  Its lower octave uses **Z S X D C V G B H N J M** and its upper octave uses
+  **Q 2 W 3 E R 5 T 6 Y 7 U**, with black keys on the intervening letters and
+  numbers just like a desktop virtual piano.
 - Switch OSC, FILTER, ENV, LFO and FX pages for the compact parameter groups.
 - **SAVE** stores a custom patch in `localStorage`; **RESET** restores FAT
   BASS; **RANDOMIZE** creates constrained, playable variations.
@@ -34,6 +38,10 @@ The default FAT BASS patch uses saw and pulse oscillators, a sub oscillator,
 short envelopes, a closed resonant filter, chorus and a small amount of drive.
 The engine supports eight voices by default, six at minimum, and steals the
 oldest active voice when the selected limit is reached.
+
+The performance screen is constrained to the visible viewport on phones and
+desktops. Controls and keys resize within that space, so neither keyboard mode
+requires page scrolling.
 
 ## Audio details
 

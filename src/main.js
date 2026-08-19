@@ -14,6 +14,16 @@
     'KeyA', 'KeyS', 'KeyD', 'KeyF',
     'KeyZ', 'KeyX', 'KeyC', 'KeyV'
   ];
+  const PIANO_CODES = [
+    'KeyZ', 'KeyS', 'KeyX', 'KeyD', 'KeyC', 'KeyV',
+    'KeyG', 'KeyB', 'KeyH', 'KeyN', 'KeyJ', 'KeyM',
+    'KeyQ', 'Digit2', 'KeyW', 'Digit3', 'KeyE', 'KeyR',
+    'Digit5', 'KeyT', 'Digit6', 'KeyY', 'Digit7', 'KeyU'
+  ];
+  const PIANO_GLYPHS = ['Z', 'S', 'X', 'D', 'C', 'V', 'G', 'B', 'H', 'N', 'J', 'M', 'Q', '2', 'W', '3', 'E', 'R', '5', 'T', '6', 'Y', '7', 'U'];
+  const PIANO_WHITE_OFFSETS = [0, 2, 4, 5, 7, 9, 11, 12, 14, 16, 17, 19, 21, 23];
+  const PIANO_BLACK_OFFSETS = [1, 3, 6, 8, 10, 13, 15, 18, 20, 22];
+  const PIANO_BLACK_POSITIONS = [1, 2, 4, 5, 6, 8, 9, 11, 12, 13];
   const PAGE_TITLES = {
     OSC: 'OSCILLATORS', FILTER: 'FILTER', ENV: 'ENVELOPES', LFO: 'MODULATION', FX: 'EFFECTS'
   };
@@ -64,7 +74,34 @@
   };
 
   const $ = id => document.getElementById(id);
-  const keyEls = [...document.querySelectorAll('.key')];
+
+  function buildPiano() {
+    const keyboard = $('pianoKeyboard');
+    const createKey = (offset, color, position) => {
+      const key = document.createElement('button');
+      key.type = 'button';
+      key.className = `piano-key ${color}`;
+      key.dataset.noteOffset = String(offset);
+      key.dataset.code = PIANO_CODES[offset];
+      if (position !== undefined) key.style.left = `${position / 14 * 100}%`;
+      const glyph = document.createElement('span');
+      glyph.className = 'piano-glyph';
+      glyph.textContent = PIANO_GLYPHS[offset];
+      const note = document.createElement('span');
+      note.className = 'piano-note';
+      key.append(glyph, note);
+      keyboard.append(key);
+    };
+    PIANO_WHITE_OFFSETS.forEach(offset => createKey(offset, 'white'));
+    PIANO_BLACK_OFFSETS.forEach((offset, index) => createKey(offset, 'black', PIANO_BLACK_POSITIONS[index]));
+  }
+
+  buildPiano();
+  const padEls = [...document.querySelectorAll('.key')];
+  const pianoEls = [...document.querySelectorAll('.piano-key')];
+  const playableEls = [...padEls, ...pianoEls];
+  const pianoElsByOffset = Array.from({ length: PIANO_CODES.length });
+  pianoEls.forEach(key => { pianoElsByOffset[Number(key.dataset.noteOffset)] = key; });
   const pageTabs = [...document.querySelectorAll('.page-tab')];
   const controlInputs = [...document.querySelectorAll('[data-param]')];
   const scope = $('scope');
@@ -73,10 +110,11 @@
   let octave = 3;
   let lastMidi = null;
   let currentPreset = 'FAT BASS';
+  let keyboardView = 'pads';
   let customPatch = null;
   let patch = clonePatch(DEFAULT_PATCH);
   const activeNotes = new Map();
-  const keyTokens = new Map(keyEls.map((key, index) => [index, new Set()]));
+  const elementTokens = new Map(playableEls.map(key => [key, new Set()]));
   const pressedCodes = new Set();
   const pointerNotes = new Map();
 
@@ -127,7 +165,8 @@
         patch,
         customPatch,
         currentPreset,
-        octave
+        octave,
+        keyboardView
       }));
     } catch (error) {
       setStatus('Local storage unavailable', 'warn');
@@ -139,6 +178,7 @@
     patch = mergePatch(DEFAULT_PATCH, stored.patch || stored);
     customPatch = stored.customPatch ? mergePatch(DEFAULT_PATCH, stored.customPatch) : null;
     octave = clamp(Number(stored.octave) || 3, 1, 7);
+    keyboardView = stored.keyboardView === 'piano' ? 'piano' : 'pads';
     currentPreset = PRESETS[stored.currentPreset] ? stored.currentPreset : 'CUSTOM';
   }
 
@@ -171,8 +211,16 @@
   }
 
   function updateKeyLabels() {
-    keyEls.forEach((key, index) => {
-      key.querySelector('.key-note').textContent = midiName((octave + 1) * 12 + index);
+    padEls.forEach((key, index) => {
+      const name = midiName((octave + 1) * 12 + index);
+      key.querySelector('.key-note').textContent = name;
+      key.setAttribute('aria-label', `${name}, keyboard ${key.querySelector('.key-glyph').textContent}`);
+    });
+    pianoEls.forEach(key => {
+      const offset = Number(key.dataset.noteOffset);
+      const name = midiName((octave + 1) * 12 + offset);
+      key.querySelector('.piano-note').textContent = name;
+      key.setAttribute('aria-label', `${name}, keyboard ${PIANO_GLYPHS[offset]}`);
     });
     $('octaveReadout').textContent = `OCT ${octave}`;
     $('octaveControlLabel').textContent = `OCT ${octave}`;
@@ -722,7 +770,7 @@
     if (!note) return;
     engine.noteOff(token);
     activeNotes.delete(token);
-    const tokens = keyTokens.get(note.index);
+    const tokens = elementTokens.get(note.key);
     if (tokens) {
       tokens.delete(token);
       if (!tokens.size) note.key.classList.remove('is-active');
@@ -737,7 +785,7 @@
     const midi = (octave + 1) * 12 + index;
     if (!engine.noteOn(midi, token, velocity)) return false;
     activeNotes.set(token, { index, key, midi });
-    keyTokens.get(index).add(token);
+    elementTokens.get(key).add(token);
     key.classList.add('is-active');
     lastMidi = midi;
     $('noteReadout').textContent = midiName(midi);
@@ -748,9 +796,28 @@
     for (const token of [...activeNotes.keys()]) releaseToken(token);
     pointerNotes.clear();
     pressedCodes.clear();
-    keyTokens.forEach(tokens => tokens.clear());
-    keyEls.forEach(key => key.classList.remove('is-active'));
+    elementTokens.forEach(tokens => tokens.clear());
+    playableEls.forEach(key => key.classList.remove('is-active'));
     engine.releaseAll();
+  }
+
+  function setKeyboardView(view, shouldPersist = true) {
+    const nextView = view === 'piano' ? 'piano' : 'pads';
+    if (nextView !== keyboardView) releaseAllInputNotes();
+    keyboardView = nextView;
+    const pianoActive = keyboardView === 'piano';
+    $('keyboardGrid').hidden = pianoActive;
+    $('pianoKeyboard').hidden = !pianoActive;
+    $('padsViewButton').classList.toggle('is-active', !pianoActive);
+    $('pianoViewButton').classList.toggle('is-active', pianoActive);
+    $('padsViewButton').setAttribute('aria-pressed', String(!pianoActive));
+    $('pianoViewButton').setAttribute('aria-pressed', String(pianoActive));
+    $('keyboardEyebrow').textContent = pianoActive ? '2 octave piano' : '16 chromatic pads';
+    $('keyMapHint').innerHTML = pianoActive
+      ? '<kbd>Z S X D C V G B H N J M</kbd> <kbd>Q 2 W 3 E R 5 T 6 Y 7 U</kbd>'
+      : '<kbd>1 2 3 4</kbd> <kbd>Q W E R</kbd> <kbd>A S D F</kbd> <kbd>Z X C V</kbd>';
+    if (shouldPersist) persist();
+    setStatus(pianoActive ? 'Two octave piano ready' : 'Chromatic pads ready');
   }
 
   function changeOctave(delta) {
@@ -780,7 +847,8 @@
   }
 
   function bindPointerKeys() {
-    keyEls.forEach((key, index) => {
+    playableEls.forEach(key => {
+      const index = Number(key.dataset.noteOffset ?? key.dataset.index);
       const finish = event => {
         const note = pointerNotes.get(event.pointerId);
         if (!note) return;
@@ -805,7 +873,8 @@
 
   function bindKeyboard() {
     // Physical positions come from KeyboardEvent.code, not the translated key label.
-    const codeToIndex = new Map(GRID_CODES.map((code, index) => [code, index]));
+    const padCodeToIndex = new Map(GRID_CODES.map((code, index) => [code, index]));
+    const pianoCodeToIndex = new Map(PIANO_CODES.map((code, index) => [code, index]));
     window.addEventListener('keydown', event => {
       if (event.metaKey || event.ctrlKey || event.altKey) return;
       if (event.code === 'Escape') {
@@ -825,16 +894,17 @@
         changeOctave(1);
         return;
       }
+      const codeToIndex = keyboardView === 'piano' ? pianoCodeToIndex : padCodeToIndex;
       const index = codeToIndex.get(event.code);
       if (index === undefined || pressedCodes.has(event.code)) return;
       event.preventDefault();
       pressedCodes.add(event.code);
-      startNote(index, `keyboard:${event.code}`, keyEls[index]);
+      const key = keyboardView === 'piano' ? pianoElsByOffset[index] : padEls[index];
+      startNote(index, `keyboard:${event.code}`, key);
     });
     window.addEventListener('keyup', event => {
       if (!pressedCodes.delete(event.code)) return;
-      const index = codeToIndex.get(event.code);
-      if (index !== undefined) releaseToken(`keyboard:${event.code}`);
+      releaseToken(`keyboard:${event.code}`);
     });
   }
 
@@ -873,6 +943,8 @@
     });
     $('octaveDown').addEventListener('click', () => changeOctave(-1));
     $('octaveUp').addEventListener('click', () => changeOctave(1));
+    $('padsViewButton').addEventListener('click', () => setKeyboardView('pads'));
+    $('pianoViewButton').addEventListener('click', () => setKeyboardView('piano'));
     $('audioStart').addEventListener('click', async () => {
       $('audioStart').disabled = true;
       setStatus('Starting audio…');
@@ -917,13 +989,15 @@
   });
   renderControls();
   setPage('OSC');
+  setKeyboardView(keyboardView, false);
   drawFrame();
 
   window.microSynth = {
     engine,
-    noteOn: (index, token = `test:${index}`) => startNote(index, token, keyEls[index]),
+    noteOn: (index, token = `test:${index}`) => startNote(index, token, padEls[index]),
     noteOff: token => releaseToken(token),
     releaseAll: releaseAllInputNotes,
-    getState: () => ({ patch: clonePatch(patch), octave, currentPreset, lastNote: midiName(lastMidi) })
+    setKeyboardView,
+    getState: () => ({ patch: clonePatch(patch), octave, keyboardView, currentPreset, lastNote: midiName(lastMidi) })
   };
 })();
