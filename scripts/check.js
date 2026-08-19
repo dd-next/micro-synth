@@ -63,11 +63,22 @@ else pass('no duplicate declaration names detected in the single runtime source'
 
 for (const required of [
   'START AUDIO', 'KeyboardEvent', 'pointerdown', 'pointercancel', 'visibilitychange',
-  'voiceBus', 'createDynamicsCompressor', 'PIANO_CODES', 'pianoKeyboard', 'setKeyboardView', '100dvh'
+  'voiceBus', 'createDynamicsCompressor', 'PIANO_CODES', 'pianoKeyboard', 'setKeyboardView', '100dvh',
+  'Arpeggiator', 'arpPattern', 'delayFeedback', 'createConvolver', 'createImpulse',
+  'MasterRecorder', 'encodeWav', 'RIFF', 'EXPORT WAV', 'recordStatus'
 ]) {
   if (!visibleSource.includes(required)) fail(`project is missing expected runtime marker: ${required}`);
 }
 if (!failures) pass('keyboard, touch, lifecycle and audio markers are present');
+
+const presetBlock = source.match(/const PRESETS = \{([\s\S]*?)\n  \};\n\n  const DEFAULT_ARP/);
+const presetNames = presetBlock
+  ? [...presetBlock[1].matchAll(/^    (?:(?:'([^']+)')|([A-Z]+)):/gm)].map(match => match[1] || match[2])
+  : [];
+const selectNames = [...html.matchAll(/<option value="([^"]+)"/g)].map(match => match[1]);
+const wiredFactoryPresets = presetNames.filter(name => selectNames.includes(name));
+if (wiredFactoryPresets.length < 12) fail(`expected at least 12 factory presets, found ${wiredFactoryPresets.length}`);
+else pass(`${wiredFactoryPresets.length} factory presets are wired to the selector`);
 
 if (failures) {
   console.error(`\n${failures} static check${failures === 1 ? '' : 's'} failed.`);

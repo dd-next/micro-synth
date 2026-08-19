@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#090b10">
-  <meta name="description" content="A compact Juno-inspired polyphonic browser synthesizer.">
+  <meta name="description" content="A compact polyphonic browser synthesizer with arpeggiator, effects and WAV recorder.">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <link rel="manifest" href="public/manifest.webmanifest">
@@ -15,179 +15,94 @@
 <body>
   <main class="instrument" aria-label="micro synth">
     <header class="topbar">
-      <div class="brand">
-        <span class="eyebrow">micro / polyphonic</span>
-        <h1> SYNTH<span>·</span>06</h1>
-      </div>
+      <div class="brand"><span class="eyebrow">micro / polyphonic workstation</span><h1>SYNTH<span>·</span>06</h1></div>
       <div class="top-actions">
-        <div class="audio-indicator" aria-live="polite">
-          <i id="audioLed" aria-hidden="true"></i>
-          <span id="audioState">audio locked</span>
-        </div>
+        <div class="audio-indicator" aria-live="polite"><i id="audioLed" aria-hidden="true"></i><span id="audioState">audio locked</span></div>
         <button class="start-button" id="audioStart" type="button">START AUDIO</button>
       </div>
     </header>
 
     <section class="display" aria-live="polite">
-      <div class="display-topline">
-        <span class="display-mode">PATCH</span>
-        <strong id="presetReadout">FAT BASS</strong>
-        <span class="display-spacer"></span>
-        <span class="display-label">POLY</span>
-        <strong id="voiceReadout">0 / 8</strong>
+      <div class="display-copy">
+        <div class="display-topline"><span class="display-mode">PATCH</span><strong id="presetReadout">FAT BASS</strong><span class="display-spacer"></span><span class="display-label">POLY</span><strong id="voiceReadout">0 / 8</strong></div>
+        <div class="display-mainline"><span class="display-note-label">NOTE</span><strong id="noteReadout">—</strong><span class="display-octave" id="octaveReadout">OCT 3</span></div>
+        <div class="display-bottomline"><span id="statusText">Tap START AUDIO to unlock the instrument</span><span class="meter" aria-hidden="true"><i id="meterFill"></i></span></div>
       </div>
-      <div class="display-mainline">
-        <span class="display-note-label">LAST NOTE</span>
-        <strong id="noteReadout">—</strong>
-        <span class="display-octave" id="octaveReadout">OCT 3</span>
-      </div>
-      <canvas id="scope" width="760" height="132" aria-label="audio spectrum"></canvas>
-      <div class="display-bottomline">
-        <span id="statusText">Tap START AUDIO to unlock the instrument</span>
-        <span class="meter" aria-hidden="true"><i id="meterFill"></i></span>
-      </div>
+      <canvas id="scope" width="620" height="72" aria-label="audio spectrum"></canvas>
     </section>
 
     <section class="patch-bar" aria-label="Patch controls">
-      <label class="select-wrap" for="presetSelect">
-        <span>PRESET</span>
-        <select id="presetSelect">
-          <option value="INIT">INIT</option>
-          <option value="FAT BASS" selected>FAT BASS</option>
-          <option value="JUNO PAD">JUNO PAD</option>
-          <option value="RESO LEAD">RESO LEAD</option>
-          <option value="DARK PLUCK">DARK PLUCK</option>
-          <option value="CUSTOM">CUSTOM</option>
-        </select>
-      </label>
-      <div class="patch-actions">
-        <button class="small-button" id="saveButton" type="button">SAVE</button>
-        <button class="small-button" id="resetButton" type="button">RESET</button>
-        <button class="small-button" id="randomButton" type="button">RANDOMIZE</button>
-        <button class="small-button mute-button" id="muteButton" type="button" aria-pressed="false">MUTE</button>
+      <label class="select-wrap" for="presetSelect"><span>PRESET</span><select id="presetSelect">
+        <option value="INIT">INIT · KEYS</option><option value="FAT BASS" selected>FAT BASS</option><option value="JUNO PAD">JUNO PAD</option><option value="RESO LEAD">RESO LEAD</option><option value="DARK PLUCK">DARK PLUCK</option><option value="ROUND BASS">ROUND BASS</option><option value="CLOUD PAD">CLOUD PAD</option><option value="BRIGHT LEAD">BRIGHT LEAD</option><option value="TAPE KEYS">TAPE KEYS</option><option value="SOFT BRASS">SOFT BRASS</option><option value="AIR AMBIENT">AIR AMBIENT</option><option value="ACID STEP">ACID STEP</option><option value="GLASS PLUCK">GLASS PLUCK</option><option value="CUSTOM">CUSTOM</option>
+      </select></label>
+      <div class="patch-actions"><button class="small-button" id="saveButton" type="button">SAVE</button><button class="small-button" id="resetButton" type="button">RESET</button><button class="small-button" id="randomButton" type="button">RANDOM</button><button class="small-button mute-button" id="muteButton" type="button" aria-pressed="false">MUTE</button></div>
+    </section>
+
+    <section class="utility-strip" aria-label="Performance tools">
+      <div class="arp-panel" aria-label="Arpeggiator">
+        <div class="utility-title"><span>ARPEGGIATOR</span><button class="toggle-button" id="arpToggle" type="button" aria-pressed="false">OFF</button></div>
+        <div class="arp-controls">
+          <label class="mini-range" for="arpBpm"><span>BPM</span><output id="arpBpmValue">120</output><input id="arpBpm" type="range" min="50" max="220" step="1" value="120"></label>
+          <label class="mini-select" for="arpRate"><span>RATE</span><select id="arpRate"><option>1/4</option><option>1/8</option><option selected>1/16</option><option>1/32</option></select></label>
+          <label class="mini-select pattern-select" for="arpPattern"><span>PATTERN</span><select id="arpPattern"><option>UP</option><option>DOWN</option><option>UP/DOWN</option><option>PLAYED</option><option>RANDOM</option></select></label>
+          <label class="mini-select" for="arpOctaves"><span>OCT</span><select id="arpOctaves"><option value="1">1</option><option value="2">2</option><option value="3">3</option></select></label>
+          <label class="mini-range" for="arpGate"><span>GATE</span><output id="arpGateValue">55%</output><input id="arpGate" type="range" min="0.1" max="0.95" step="0.01" value="0.55"></label>
+        </div>
+      </div>
+      <div class="recorder-panel" aria-label="Master recorder">
+        <div class="utility-title recorder-title"><span>MASTER RECORDER</span><span class="record-status" id="recordStatus" data-state="idle" aria-live="polite"><i aria-hidden="true"></i><span>IDLE</span></span><time id="recordTime">00:00.0</time></div>
+        <div class="recorder-actions"><button id="recordButton" type="button">RECORD</button><button id="stopButton" type="button" disabled>STOP</button><button id="playButton" type="button" disabled>PLAY</button><button id="clearButton" type="button" disabled>CLEAR</button><button class="export-button" id="exportButton" type="button" disabled>EXPORT WAV</button></div>
+        <span class="recorder-note" id="recorderNote">Post-FX master · local PCM</span>
       </div>
     </section>
 
     <div class="performance-grid">
-    <section class="control-card" aria-label="Synth controls">
-      <div class="section-heading">
-        <div>
-          <span class="eyebrow">hands-on parameters</span>
-          <h2 id="pageTitle">OSCILLATORS</h2>
-        </div>
-        <span class="hint">tap a page</span>
-      </div>
-      <nav class="pages" role="tablist" aria-label="Synth parameter pages">
-        <button class="page-tab is-active" type="button" role="tab" aria-selected="true" data-page="OSC">OSC</button>
-        <button class="page-tab" type="button" role="tab" aria-selected="false" data-page="FILTER">FILTER</button>
-        <button class="page-tab" type="button" role="tab" aria-selected="false" data-page="ENV">ENV</button>
-        <button class="page-tab" type="button" role="tab" aria-selected="false" data-page="LFO">LFO</button>
-        <button class="page-tab" type="button" role="tab" aria-selected="false" data-page="FX">FX</button>
-      </nav>
+      <section class="control-card" aria-label="Synth controls">
+        <div class="section-heading"><div><span class="eyebrow">hands-on parameters</span><h2 id="pageTitle">OSCILLATORS</h2></div><span class="hint">tap a page</span></div>
+        <nav class="pages" role="tablist" aria-label="Synth parameter pages"><button class="page-tab is-active" type="button" role="tab" aria-selected="true" data-page="OSC">OSC</button><button class="page-tab" type="button" role="tab" aria-selected="false" data-page="FILTER">FILTER</button><button class="page-tab" type="button" role="tab" aria-selected="false" data-page="ENV">ENV</button><button class="page-tab" type="button" role="tab" aria-selected="false" data-page="LFO">LFO</button><button class="page-tab" type="button" role="tab" aria-selected="false" data-page="FX">FX</button></nav>
 
-      <section class="control-page is-active" data-page-panel="OSC" role="tabpanel">
-        <div class="control-grid">
+        <section class="control-page is-active" data-page-panel="OSC" role="tabpanel"><div class="control-grid">
           <div class="range-control"><label for="osc-saw"><span>SAW LEVEL</span><output id="osc-sawValue"></output></label><input id="osc-saw" type="range" min="0" max="1" step="0.01" value="0.9" data-param="osc.saw" data-format="percent"></div>
           <div class="range-control"><label for="osc-pulse"><span>PULSE LEVEL</span><output id="osc-pulseValue"></output></label><input id="osc-pulse" type="range" min="0" max="1" step="0.01" value="0.55" data-param="osc.pulse" data-format="percent"></div>
           <div class="range-control"><label for="osc-width"><span>PULSE WIDTH</span><output id="osc-widthValue"></output></label><input id="osc-width" type="range" min="0.08" max="0.92" step="0.01" value="0.42" data-param="osc.pulseWidth" data-format="percent"></div>
           <div class="range-control"><label for="osc-detune"><span>DETUNE</span><output id="osc-detuneValue"></output></label><input id="osc-detune" type="range" min="0" max="24" step="1" value="7" data-param="osc.detune" data-format="cents"></div>
           <div class="range-control"><label for="osc-sub"><span>SUB · 1 OCT</span><output id="osc-subValue"></output></label><input id="osc-sub" type="range" min="0" max="1" step="0.01" value="0.66" data-param="osc.sub" data-format="percent"></div>
           <div class="range-control"><label for="osc-noise"><span>NOISE</span><output id="osc-noiseValue"></output></label><input id="osc-noise" type="range" min="0" max="0.35" step="0.01" value="0.03" data-param="osc.noise" data-format="percent"></div>
-        </div>
-      </section>
+        </div></section>
 
-      <section class="control-page" data-page-panel="FILTER" role="tabpanel" hidden>
-        <div class="control-grid">
+        <section class="control-page" data-page-panel="FILTER" role="tabpanel" hidden><div class="control-grid">
           <div class="range-control"><label for="filter-cutoff"><span>CUTOFF</span><output id="filter-cutoffValue"></output></label><input id="filter-cutoff" type="range" min="0" max="1" step="0.001" value="0.24" data-param="filter.cutoff" data-format="cutoff"></div>
           <div class="range-control"><label for="filter-resonance"><span>RESONANCE</span><output id="filter-resonanceValue"></output></label><input id="filter-resonance" type="range" min="0" max="1" step="0.01" value="0.22" data-param="filter.resonance" data-format="percent"></div>
           <div class="range-control"><label for="filter-highpass"><span>HIGH-PASS</span><output id="filter-highpassValue"></output></label><input id="filter-highpass" type="range" min="0" max="1" step="0.01" value="0.03" data-param="filter.highpass" data-format="highpass"></div>
           <div class="range-control"><label for="filter-env"><span>ENV AMOUNT</span><output id="filter-envValue"></output></label><input id="filter-env" type="range" min="0" max="1" step="0.01" value="0.5" data-param="filter.envAmount" data-format="percent"></div>
-        </div>
-        <p class="page-note">Two cascaded low-pass stages keep the resonant sweep dense. The envelope opens from the cutoff on every note.</p>
-      </section>
+        </div><p class="page-note">Cascaded low-pass stages keep resonant sweeps dense; the envelope opens from the selected cutoff.</p></section>
 
-      <section class="control-page" data-page-panel="ENV" role="tabpanel" hidden>
-        <div class="subheading"><span>AMPLIFIER</span><i>ADSR</i></div>
-        <div class="control-grid four">
-          <div class="range-control"><label for="amp-attack"><span>ATTACK</span><output id="amp-attackValue"></output></label><input id="amp-attack" type="range" min="0.003" max="1" step="0.001" value="0.015" data-param="amp.attack" data-format="seconds"></div>
-          <div class="range-control"><label for="amp-decay"><span>DECAY</span><output id="amp-decayValue"></output></label><input id="amp-decay" type="range" min="0.02" max="1.5" step="0.01" value="0.22" data-param="amp.decay" data-format="seconds"></div>
-          <div class="range-control"><label for="amp-sustain"><span>SUSTAIN</span><output id="amp-sustainValue"></output></label><input id="amp-sustain" type="range" min="0" max="1" step="0.01" value="0.22" data-param="amp.sustain" data-format="percent"></div>
-          <div class="range-control"><label for="amp-release"><span>RELEASE</span><output id="amp-releaseValue"></output></label><input id="amp-release" type="range" min="0.03" max="2" step="0.01" value="0.42" data-param="amp.release" data-format="seconds"></div>
-        </div>
-        <div class="subheading"><span>FILTER ENVELOPE</span><i>ADSR</i></div>
-        <div class="control-grid four">
-          <div class="range-control"><label for="fenv-attack"><span>ATTACK</span><output id="fenv-attackValue"></output></label><input id="fenv-attack" type="range" min="0.003" max="1" step="0.001" value="0.012" data-param="filterEnv.attack" data-format="seconds"></div>
-          <div class="range-control"><label for="fenv-decay"><span>DECAY</span><output id="fenv-decayValue"></output></label><input id="fenv-decay" type="range" min="0.02" max="1.5" step="0.01" value="0.35" data-param="filterEnv.decay" data-format="seconds"></div>
-          <div class="range-control"><label for="fenv-sustain"><span>SUSTAIN</span><output id="fenv-sustainValue"></output></label><input id="fenv-sustain" type="range" min="0" max="1" step="0.01" value="0.28" data-param="filterEnv.sustain" data-format="percent"></div>
-          <div class="range-control"><label for="fenv-release"><span>RELEASE</span><output id="fenv-releaseValue"></output></label><input id="fenv-release" type="range" min="0.03" max="2" step="0.01" value="0.42" data-param="filterEnv.release" data-format="seconds"></div>
-        </div>
-      </section>
-
-      <section class="control-page" data-page-panel="LFO" role="tabpanel" hidden>
-        <div class="control-grid">
-          <div class="range-control"><label for="lfo-rate"><span>RATE</span><output id="lfo-rateValue"></output></label><input id="lfo-rate" type="range" min="0.1" max="16" step="0.1" value="5.2" data-param="lfo.rate" data-format="hz"></div>
-          <div class="range-control"><label for="lfo-pitch"><span>PITCH DEPTH</span><output id="lfo-pitchValue"></output></label><input id="lfo-pitch" type="range" min="0" max="1" step="0.01" value="0.05" data-param="lfo.pitch" data-format="lfoPitch"></div>
-          <div class="range-control"><label for="lfo-filter"><span>FILTER DEPTH</span><output id="lfo-filterValue"></output></label><input id="lfo-filter" type="range" min="0" max="1" step="0.01" value="0.18" data-param="lfo.filter" data-format="percent"></div>
-        </div>
-        <p class="page-note">One free-running sine LFO gently moves oscillator pitch and both low-pass stages.</p>
-      </section>
-
-      <section class="control-page" data-page-panel="FX" role="tabpanel" hidden>
-        <div class="control-grid">
-          <div class="range-control"><label for="fx-chorus"><span>STEREO CHORUS</span><output id="fx-chorusValue"></output></label><input id="fx-chorus" type="range" min="0" max="1" step="0.01" value="0.26" data-param="fx.chorus" data-format="percent"></div>
-          <div class="range-control"><label for="fx-drive"><span>SATURATION / DRIVE</span><output id="fx-driveValue"></output></label><input id="fx-drive" type="range" min="0" max="1" step="0.01" value="0.16" data-param="fx.drive" data-format="percent"></div>
-          <div class="range-control"><label for="fx-master"><span>MASTER VOLUME</span><output id="fx-masterValue"></output></label><input id="fx-master" type="range" min="0" max="1" step="0.01" value="0.82" data-param="fx.master" data-format="percent"></div>
-          <div class="range-control"><label for="fx-polyphony"><span>MAX VOICES</span><output id="fx-polyphonyValue"></output></label><input id="fx-polyphony" type="range" min="6" max="12" step="1" value="8" data-param="fx.polyphony" data-format="voices"></div>
-        </div>
-        <p class="page-note">The bus uses a compressor and final soft clipper for a loud but safe output. Voice stealing starts at the oldest held note.</p>
-      </section>
-    </section>
-
-    <section class="keyboard-panel" aria-label="Chromatic keyboard">
-      <div class="keyboard-heading">
-        <div>
-          <span class="eyebrow" id="keyboardEyebrow">16 chromatic pads</span>
-          <h2>KEYS</h2>
-        </div>
-        <div class="keyboard-tools">
-          <div class="view-toggle" role="group" aria-label="Keyboard view">
-            <button class="is-active" id="padsViewButton" type="button" aria-pressed="true">PADS</button>
-            <button id="pianoViewButton" type="button" aria-pressed="false">PIANO</button>
+        <section class="control-page" data-page-panel="ENV" role="tabpanel" hidden>
+          <div class="subheading"><span>AMPLIFIER</span><i>ADSR</i></div><div class="control-grid four">
+            <div class="range-control"><label for="amp-attack"><span>ATTACK</span><output id="amp-attackValue"></output></label><input id="amp-attack" type="range" min="0.003" max="1" step="0.001" value="0.015" data-param="amp.attack" data-format="seconds"></div><div class="range-control"><label for="amp-decay"><span>DECAY</span><output id="amp-decayValue"></output></label><input id="amp-decay" type="range" min="0.02" max="1.5" step="0.01" value="0.22" data-param="amp.decay" data-format="seconds"></div><div class="range-control"><label for="amp-sustain"><span>SUSTAIN</span><output id="amp-sustainValue"></output></label><input id="amp-sustain" type="range" min="0" max="1" step="0.01" value="0.22" data-param="amp.sustain" data-format="percent"></div><div class="range-control"><label for="amp-release"><span>RELEASE</span><output id="amp-releaseValue"></output></label><input id="amp-release" type="range" min="0.03" max="2" step="0.01" value="0.42" data-param="amp.release" data-format="seconds"></div>
+          </div><div class="subheading"><span>FILTER ENVELOPE</span><i>ADSR</i></div><div class="control-grid four">
+            <div class="range-control"><label for="fenv-attack"><span>ATTACK</span><output id="fenv-attackValue"></output></label><input id="fenv-attack" type="range" min="0.003" max="1" step="0.001" value="0.012" data-param="filterEnv.attack" data-format="seconds"></div><div class="range-control"><label for="fenv-decay"><span>DECAY</span><output id="fenv-decayValue"></output></label><input id="fenv-decay" type="range" min="0.02" max="1.5" step="0.01" value="0.35" data-param="filterEnv.decay" data-format="seconds"></div><div class="range-control"><label for="fenv-sustain"><span>SUSTAIN</span><output id="fenv-sustainValue"></output></label><input id="fenv-sustain" type="range" min="0" max="1" step="0.01" value="0.28" data-param="filterEnv.sustain" data-format="percent"></div><div class="range-control"><label for="fenv-release"><span>RELEASE</span><output id="fenv-releaseValue"></output></label><input id="fenv-release" type="range" min="0.03" max="2" step="0.01" value="0.42" data-param="filterEnv.release" data-format="seconds"></div>
           </div>
-          <div class="octave-control" aria-label="Octave control">
-            <button id="octaveDown" type="button" aria-label="Octave down">−</button>
-            <span id="octaveControlLabel">OCT 3</span>
-            <button id="octaveUp" type="button" aria-label="Octave up">+</button>
-          </div>
+        </section>
+
+        <section class="control-page" data-page-panel="LFO" role="tabpanel" hidden><div class="control-grid">
+          <div class="range-control"><label for="lfo-rate"><span>RATE</span><output id="lfo-rateValue"></output></label><input id="lfo-rate" type="range" min="0.1" max="16" step="0.1" value="5.2" data-param="lfo.rate" data-format="hz"></div><div class="range-control"><label for="lfo-pitch"><span>PITCH DEPTH</span><output id="lfo-pitchValue"></output></label><input id="lfo-pitch" type="range" min="0" max="1" step="0.01" value="0.05" data-param="lfo.pitch" data-format="lfoPitch"></div><div class="range-control"><label for="lfo-filter"><span>FILTER DEPTH</span><output id="lfo-filterValue"></output></label><input id="lfo-filter" type="range" min="0" max="1" step="0.01" value="0.18" data-param="lfo.filter" data-format="percent"></div>
+        </div><p class="page-note">A free-running sine LFO moves pitch and both filter stages without retrigger clicks.</p></section>
+
+        <section class="control-page" data-page-panel="FX" role="tabpanel" hidden><div class="control-grid fx-grid">
+          <div class="range-control"><label for="fx-chorus"><span>CHORUS</span><output id="fx-chorusValue"></output></label><input id="fx-chorus" type="range" min="0" max="1" step="0.01" value="0.26" data-param="fx.chorus" data-format="percent"></div><div class="range-control"><label for="fx-drive"><span>DRIVE</span><output id="fx-driveValue"></output></label><input id="fx-drive" type="range" min="0" max="1" step="0.01" value="0.16" data-param="fx.drive" data-format="percent"></div><div class="range-control"><label for="fx-delay-time"><span>DELAY TIME</span><output id="fx-delay-timeValue"></output></label><input id="fx-delay-time" type="range" min="0.04" max="0.75" step="0.01" value="0.28" data-param="fx.delayTime" data-format="seconds"></div><div class="range-control"><label for="fx-delay-feedback"><span>FEEDBACK</span><output id="fx-delay-feedbackValue"></output></label><input id="fx-delay-feedback" type="range" min="0" max="0.72" step="0.01" value="0.28" data-param="fx.delayFeedback" data-format="percent"></div><div class="range-control"><label for="fx-delay-mix"><span>DELAY MIX</span><output id="fx-delay-mixValue"></output></label><input id="fx-delay-mix" type="range" min="0" max="0.65" step="0.01" value="0.18" data-param="fx.delayMix" data-format="percent"></div><div class="range-control"><label for="fx-reverb-size"><span>REVERB SIZE</span><output id="fx-reverb-sizeValue"></output></label><input id="fx-reverb-size" type="range" min="0.4" max="4.5" step="0.1" value="1.8" data-param="fx.reverbSize" data-format="seconds"></div><div class="range-control"><label for="fx-reverb-mix"><span>REVERB MIX</span><output id="fx-reverb-mixValue"></output></label><input id="fx-reverb-mix" type="range" min="0" max="0.65" step="0.01" value="0.12" data-param="fx.reverbMix" data-format="percent"></div><div class="range-control"><label for="fx-master"><span>MASTER</span><output id="fx-masterValue"></output></label><input id="fx-master" type="range" min="0" max="1" step="0.01" value="0.78" data-param="fx.master" data-format="percent"></div><div class="range-control"><label for="fx-polyphony"><span>MAX VOICES</span><output id="fx-polyphonyValue"></output></label><input id="fx-polyphony" type="range" min="6" max="12" step="1" value="8" data-param="fx.polyphony" data-format="voices"></div>
+        </div></section>
+      </section>
+
+      <section class="keyboard-panel" aria-label="Chromatic keyboard">
+        <div class="keyboard-heading"><div><span class="eyebrow" id="keyboardEyebrow">16 chromatic pads</span><h2>KEYS</h2></div><div class="keyboard-tools"><div class="view-toggle" role="group" aria-label="Keyboard view"><button class="is-active" id="padsViewButton" type="button" aria-pressed="true">PADS</button><button id="pianoViewButton" type="button" aria-pressed="false">PIANO</button></div><div class="octave-control" aria-label="Octave control"><button id="octaveDown" type="button" aria-label="Octave down">−</button><span id="octaveControlLabel">OCT 3</span><button id="octaveUp" type="button" aria-label="Octave up">+</button></div></div></div>
+        <div class="keyboard-grid" id="keyboardGrid" role="group" aria-label="16 chromatic notes">
+          <button class="key" type="button" data-index="0"><span class="key-glyph">1</span><span class="key-note">C3</span></button><button class="key" type="button" data-index="1"><span class="key-glyph">2</span><span class="key-note">C#3</span></button><button class="key" type="button" data-index="2"><span class="key-glyph">3</span><span class="key-note">D3</span></button><button class="key" type="button" data-index="3"><span class="key-glyph">4</span><span class="key-note">D#3</span></button><button class="key" type="button" data-index="4"><span class="key-glyph">Q</span><span class="key-note">E3</span></button><button class="key" type="button" data-index="5"><span class="key-glyph">W</span><span class="key-note">F3</span></button><button class="key" type="button" data-index="6"><span class="key-glyph">E</span><span class="key-note">F#3</span></button><button class="key" type="button" data-index="7"><span class="key-glyph">R</span><span class="key-note">G3</span></button><button class="key" type="button" data-index="8"><span class="key-glyph">A</span><span class="key-note">G#3</span></button><button class="key" type="button" data-index="9"><span class="key-glyph">S</span><span class="key-note">A3</span></button><button class="key" type="button" data-index="10"><span class="key-glyph">D</span><span class="key-note">A#3</span></button><button class="key" type="button" data-index="11"><span class="key-glyph">F</span><span class="key-note">B3</span></button><button class="key" type="button" data-index="12"><span class="key-glyph">Z</span><span class="key-note">C4</span></button><button class="key" type="button" data-index="13"><span class="key-glyph">X</span><span class="key-note">C#4</span></button><button class="key" type="button" data-index="14"><span class="key-glyph">C</span><span class="key-note">D4</span></button><button class="key" type="button" data-index="15"><span class="key-glyph">V</span><span class="key-note">D#4</span></button>
         </div>
-      </div>
-      <div class="keyboard-grid" id="keyboardGrid" role="group" aria-label="16 chromatic notes">
-        <button class="key" type="button" data-index="0"><span class="key-glyph">1</span><span class="key-note">C3</span></button>
-        <button class="key" type="button" data-index="1"><span class="key-glyph">2</span><span class="key-note">C#3</span></button>
-        <button class="key" type="button" data-index="2"><span class="key-glyph">3</span><span class="key-note">D3</span></button>
-        <button class="key" type="button" data-index="3"><span class="key-glyph">4</span><span class="key-note">D#3</span></button>
-        <button class="key" type="button" data-index="4"><span class="key-glyph">Q</span><span class="key-note">E3</span></button>
-        <button class="key" type="button" data-index="5"><span class="key-glyph">W</span><span class="key-note">F3</span></button>
-        <button class="key" type="button" data-index="6"><span class="key-glyph">E</span><span class="key-note">F#3</span></button>
-        <button class="key" type="button" data-index="7"><span class="key-glyph">R</span><span class="key-note">G3</span></button>
-        <button class="key" type="button" data-index="8"><span class="key-glyph">A</span><span class="key-note">G#3</span></button>
-        <button class="key" type="button" data-index="9"><span class="key-glyph">S</span><span class="key-note">A3</span></button>
-        <button class="key" type="button" data-index="10"><span class="key-glyph">D</span><span class="key-note">A#3</span></button>
-        <button class="key" type="button" data-index="11"><span class="key-glyph">F</span><span class="key-note">B3</span></button>
-        <button class="key" type="button" data-index="12"><span class="key-glyph">Z</span><span class="key-note">C4</span></button>
-        <button class="key" type="button" data-index="13"><span class="key-glyph">X</span><span class="key-note">C#4</span></button>
-        <button class="key" type="button" data-index="14"><span class="key-glyph">C</span><span class="key-note">D4</span></button>
-        <button class="key" type="button" data-index="15"><span class="key-glyph">V</span><span class="key-note">D#4</span></button>
-      </div>
-      <div class="piano-keyboard" id="pianoKeyboard" role="group" aria-label="Two octave piano keyboard" hidden></div>
-      <div class="keyboard-footer">
-        <span id="keyMapHint"><kbd>1 2 3 4</kbd> <kbd>Q W E R</kbd> <kbd>A S D F</kbd> <kbd>Z X C V</kbd></span>
-        <span><kbd>−</kbd><kbd>=</kbd> octave</span>
-      </div>
-    </section>
+        <div class="piano-keyboard" id="pianoKeyboard" role="group" aria-label="Two octave piano keyboard" hidden></div>
+        <div class="keyboard-footer"><span id="keyMapHint"><kbd>1 2 3 4</kbd> <kbd>Q W E R</kbd> <kbd>A S D F</kbd> <kbd>Z X C V</kbd></span><span><kbd>−</kbd><kbd>=</kbd> octave</span></div>
+      </section>
     </div>
-
-    <footer class="footer-note">Audio stays local · no microphone · hold multiple pads for chords</footer>
   </main>
   <script src="src/main.js"></script>
 </body>

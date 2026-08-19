@@ -1,11 +1,11 @@
 {
   "name": "micro synth",
   "short_name": "micro synth",
-  "description": "A compact Juno-inspired polyphonic browser synthesizer.",
+  "description": "A compact polyphonic browser synthesizer with arpeggiator, effects and WAV recorder.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "orientation": "portrait",
+  "orientation": "any",
   "background_color": "#080a0f",
   "theme_color": "#090b10",
   "icons": [

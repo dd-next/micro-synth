@@ -15,7 +15,7 @@ python3 -m http.server 8000
 ```
 
 Open <http://localhost:8000> and press **START AUDIO**. No microphone,
-recording, sample upload, backend or external dependency is used.
+sample upload, backend or external dependency is used.
 
 ## Controls
 
@@ -31,11 +31,20 @@ recording, sample upload, backend or external dependency is used.
   **Q 2 W 3 E R 5 T 6 Y 7 U**, with black keys on the intervening letters and
   numbers just like a desktop virtual piano.
 - Switch OSC, FILTER, ENV, LFO and FX pages for the compact parameter groups.
+- Turn on the arpeggiator and hold notes from the computer keyboard, pads,
+  piano or multiple touch pointers. BPM, rate, pattern, octave range and gate
+  are saved locally without starting audio on page load.
+- The FX page includes stereo chorus, drive, delay and a generated-impulse
+  reverb. No sample or impulse file is downloaded.
+- The master recorder captures the real post-FX output. **PLAY** previews it
+  locally and **EXPORT WAV** writes 16-bit PCM RIFF/WAV, never a renamed WebM.
 - **SAVE** stores a custom patch in `localStorage`; **RESET** restores FAT
-  BASS; **RANDOMIZE** creates constrained, playable variations.
+  BASS; **RANDOM** creates constrained, playable variations.
 
-The default FAT BASS patch uses saw and pulse oscillators, a sub oscillator,
-short envelopes, a closed resonant filter, chorus and a small amount of drive.
+The 13 factory patches cover bass, pads, leads, plucks, keys, brass, ambient
+and acid/sequence sounds. The default FAT BASS patch uses saw and pulse
+oscillators, a sub oscillator, short envelopes, a closed resonant filter,
+chorus and a small amount of drive.
 The engine supports eight voices by default, six at minimum, and steals the
 oldest active voice when the selected limit is reached.
 
@@ -51,7 +60,13 @@ changes and the iOS audio-session unlock path. Each voice contains saw, custom
 pulse-width pulse, sub and optional noise sources, amplifier and filter
 envelopes, a high-pass filter, two cascaded low-pass stages, pitch/filter LFOs
 and a click-safe release. The master chain adds stereo modulated-delay chorus,
-saturation, compressor and a final soft clipper.
+feedback-limited delay, programmatic convolution reverb, saturation,
+compression and a final soft clipper. Recorder capture is tapped after that
+chain. Modern browsers capture PCM through an inline `AudioWorklet`; the first
+compatibility fallback uses `ScriptProcessorNode`, and the final fallback
+records a local media stream, decodes it in the AudioContext and still exports
+a genuine PCM WAV. If none of those routes is available, recorder controls
+report the limitation without affecting synth use.
 
 ## GitHub Pages
 
