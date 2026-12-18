@@ -503,6 +503,7 @@ input[type="range"]::-moz-range-thumb{
   border-width:var(--bw);
 }
 .piano-key:active,.piano-key.is-active{box-shadow:none}
+.piano-key.white:active,.piano-key.white.is-active{transform:none}
 .piano-key.black:active{transform:translateX(-50%)}
 .piano-key.is-active{background:var(--uv);color:var(--ink)}
 .piano-key.black.is-active{transform:translateX(-50%)}
@@ -596,14 +597,15 @@ input[type="range"]::-moz-range-thumb{
   .instrument[data-page="REC"] .recorder-panel{display:grid}
 
   .arp-panel{
-    grid-template-columns:1fr 1fr 1.4fr .8fr;
+    grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.4fr) minmax(0,.8fr);
     grid-template-rows:auto auto;
     gap:10px;align-content:space-between;
   }
   .arp-title,.arp-controls{display:contents}
   .arp-name{display:none}
-  #arpToggle{grid-column:1;grid-row:1;align-self:end;min-height:32px}
-  #arpToggle::before{content:'ARP · '}
+  #arpToggle{grid-column:1;grid-row:1;align-self:end;min-height:32px;min-width:0;padding:0 4px;font-size:11px;letter-spacing:.02em}
+  #arpToggle::before{content:'ARP '}
+  .page-tab,.recorder-actions button,.patch-actions button{overflow:hidden;text-overflow:clip}
   .arp-rate{grid-column:2;grid-row:1}
   .arp-pattern{grid-column:3;grid-row:1}
   .arp-oct{grid-column:4;grid-row:1}
@@ -640,6 +642,9 @@ input[type="range"]::-moz-range-thumb{
 }
 @media (max-width:360px){
   .eyebrow{display:none}
+}
+@media (max-width:340px){
+  .page-tab{font-size:9px}
 }
 
 @media (prefers-reduced-motion:reduce){
