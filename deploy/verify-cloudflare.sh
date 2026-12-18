@@ -10,7 +10,8 @@ response=$(mktemp)
 trap 'rm -f "$response"' EXIT
 
 verify() {
-  for file in / index.html src/*.js src/*.css public/*; do
+  # "/" stands for index.html: the asset server redirects /index.html to /.
+  for file in / src/*.js src/*.css public/*; do
     path=${file#/}
     status=$(curl -sS --max-time 12 -o "$response" -w '%{http_code}' "$origin/$path") || return 1
     if [ "$status" != 200 ] || ! cmp -s "$response" "${path:-index.html}"; then

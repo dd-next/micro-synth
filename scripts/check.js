@@ -87,7 +87,7 @@ for (const id of ['themeButton', 'tab-ARP', 'tab-REC', 'page-ARP', 'page-REC']) 
 for (const marker of ['PHONE_ONLY_PAGES', 'paintRange', 'dataset.page = page']) {
   if (!source.includes(marker)) fail(`main.js is missing design marker: ${marker}`);
 }
-if (!css.includes('@media (max-width:859px)') || !css.includes('display:contents')) fail('styles.css is missing the phone layout');
+if (!css.includes('@media (max-width:859.98px)') || !css.includes('display:contents')) fail('styles.css is missing the phone layout');
 if (/rgba\(169,243,211/.test(source)) fail('the spectrum must take its colours from the theme');
 if (!failures) pass('four themes, theme switch and phone pages are wired');
 

@@ -15,7 +15,8 @@ python3 -m http.server 8000
 ```
 
 Open <http://localhost:8000> and press **START AUDIO**. No microphone,
-sample upload, backend or external dependency is used.
+sample upload, backend or script dependency is used. The two typefaces come
+from Google Fonts and load without blocking; system fonts stand in offline.
 
 ## Controls
 
