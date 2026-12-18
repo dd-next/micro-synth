@@ -71,6 +71,26 @@ for (const required of [
 }
 if (!failures) pass('keyboard, touch, lifecycle and audio markers are present');
 
+// Sticker design: four themes picked by src/theme.js, one DOM for desktop and phone.
+const themeSource = read('src/theme.js');
+const css = read('src/styles.css');
+for (const theme of ['blueprint', 'petrol', 'plum']) {
+  if (!css.includes(`:root[data-theme="${theme}"]`)) fail(`styles.css is missing the ${theme} theme block`);
+}
+if (!/const THEMES = \['sticker', 'blueprint', 'petrol', 'plum'\]/.test(themeSource)) fail('theme.js must list sticker, blueprint, petrol and plum, sticker first');
+if (!themeSource.includes('themechange') || !source.includes('themechange')) fail('theme changes must fire and handle themechange');
+const headEnd = html.indexOf('</head>');
+if (html.indexOf('src/theme.js') < 0 || html.indexOf('src/theme.js') > headEnd || html.indexOf('src/theme.js') < html.indexOf('src/styles.css')) fail('src/theme.js must load in <head>, after the stylesheet');
+for (const id of ['themeButton', 'tab-ARP', 'tab-REC', 'page-ARP', 'page-REC']) {
+  if (!html.includes(`id="${id}"`)) fail(`index.html is missing #${id}`);
+}
+for (const marker of ['PHONE_ONLY_PAGES', 'paintRange', 'dataset.page = page']) {
+  if (!source.includes(marker)) fail(`main.js is missing design marker: ${marker}`);
+}
+if (!css.includes('@media (max-width:859px)') || !css.includes('display:contents')) fail('styles.css is missing the phone layout');
+if (/rgba\(169,243,211/.test(source)) fail('the spectrum must take its colours from the theme');
+if (!failures) pass('four themes, theme switch and phone pages are wired');
+
 const presetBlock = source.match(/const PRESETS = \{([\s\S]*?)\n  \};\n\n  const DEFAULT_ARP/);
 const presetNames = presetBlock
   ? [...presetBlock[1].matchAll(/^    (?:(?:'([^']+)')|([A-Z]+)):/gm)].map(match => match[1] || match[2])

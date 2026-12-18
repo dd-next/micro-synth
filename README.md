@@ -31,6 +31,11 @@ sample upload, backend or external dependency is used.
   **Q 2 W 3 E R 5 T 6 Y 7 U**, with black keys on the intervening letters and
   numbers just like a desktop virtual piano.
 - Switch OSC, FILTER, ENV, LFO and FX pages for the compact parameter groups.
+  On a phone, ARP and REC are two more pages on the same row of tabs; on a
+  computer the arpeggiator and the recorder are always on screen.
+- The theme button in the top bar cycles four colour themes: STICKER (the
+  default), BLUEPRINT, PETROL and PLUM NIGHT. The choice is remembered on this
+  device, apart from the patch.
 - Turn on the arpeggiator and hold notes from the computer keyboard, pads,
   piano or multiple touch pointers. BPM, rate, pattern, octave range and gate
   are saved locally without starting audio on page load.
@@ -48,9 +53,20 @@ chorus and a small amount of drive.
 The engine supports eight voices by default, six at minimum, and steals the
 oldest active voice when the selected limit is reached.
 
-The performance screen is constrained to the visible viewport on phones and
-desktops. Controls and keys resize within that space, so neither keyboard mode
-requires page scrolling.
+## Design
+
+The look follows micro sampler: paper and stickers, a 3px outline and a hard
+offset shadow on everything you can touch, and controls that drop into their
+own shadow when pressed. `src/theme.js` picks the theme by setting
+`data-theme` on `<html>` before the page paints; every colour lives in
+`src/styles.css`.
+
+One DOM serves both layouts. From 860px wide the board is a desktop grid:
+display and patch bar, then arpeggiator and recorder, then the parameter pages
+next to the keys. Below that the wrapper elements use `display: contents`, so
+their parts sit on one column of rows sized for an iPhone. The board fills the
+visible viewport; below 620px (600px on a phone) of height the page scrolls
+instead of squeezing the keys.
 
 ## Audio details
 
@@ -68,28 +84,43 @@ records a local media stream, decodes it in the AudioContext and still exports
 a genuine PCM WAV. If none of those routes is available, recorder controls
 report the limitation without affecting synth use.
 
-## GitHub Pages
+## Deploys
 
-The workflow in `.github/workflows/pages.yml` runs syntax/static checks on pull
-requests. A push to `main` must pass the same `check` job before the site is
-assembled as a Pages artifact and deployed. All asset paths are relative, so
+The workflow in `.github/workflows/pages.yml` runs the checks and the browser
+tests on pull requests. A push to `main` must pass the same `check` job before
+the site is assembled as a Pages artifact and deployed. All asset paths are relative, so
 the site works from the repository subpath:
 
 ```text
 https://OWNER.github.io/micro-synth/
 ```
 
+`.github/workflows/cloudflare.yml` also publishes every push to `main` to
+Cloudflare Workers (`deploy/cloudflare.sh`, settings in
+`cloudflare.config.ts`). It needs the repository secret
+`CLOUDFLARE_API_TOKEN` and the variable `CLOUDFLARE_ACCOUNT_ID`; without them
+the step is skipped with a note. The worker serves only a custom domain added
+in the Cloudflare dashboard. Set the variable `SITE_URL` to that address and
+`deploy/verify-cloudflare.sh` compares the live files with the commit after
+each deploy.
+
 ## Checks
 
 ```bash
-node --check src/main.js
 node scripts/check.js
 git diff --check
+npm install --no-save --no-package-lock playwright@1.58.2
+node --test tests/browser.test.cjs
 ```
 
 The static checker verifies local HTML and manifest assets, JavaScript syntax,
-duplicate declaration names and the presence of keyboard, touch, lifecycle
-and audio-engine markers.
+duplicate declaration names, the four themes and the phone pages, and the
+presence of keyboard, touch, lifecycle and audio-engine markers.
+
+`tests/browser.test.cjs` drives the real page in Chrome (Playwright's `chrome`
+channel): notes from pads and the keyboard, page tabs on a computer and on
+phone sizes, the theme switch and its fallback, presets, sliders and saving,
+the piano view, the arpeggiator and a recorded WAV export.
 
 ## License
 
