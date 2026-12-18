@@ -151,7 +151,7 @@ test('on a computer the arpeggiator and recorder stay on screen and the tabs swi
 test('on a phone ARP and REC are pages next to OSC…FX and everything fits', async t => {
   const page = await synth(t, { viewport: PHONE });
   const tabs = await page.evaluate(() => [...document.querySelectorAll('.page-tab')].map(el => {
-    const r = el.getBoundingClientRect(); return { page: el.dataset.page, top: Math.round(r.top), visible: r.width > 0 && r.right <= innerWidth };
+    const r = el.getBoundingClientRect(); return { page: el.dataset.page, top: el.offsetTop, visible: r.width > 0 && r.right <= innerWidth };   // offsetTop ignores the pressed tab's shift
   }));
   assert.deepEqual(tabs.map(tab => tab.page), ['OSC', 'FILTER', 'ENV', 'LFO', 'FX', 'ARP', 'REC']);
   assert.ok(tabs.every(tab => tab.visible && tab.top === tabs[0].top), 'seven tabs on one row');

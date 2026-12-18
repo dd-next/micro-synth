@@ -298,7 +298,7 @@ kbd{
 /* ------------------------------------------------------- utility strip */
 .utility-strip{
   display:grid;
-  grid-template-columns:1.45fr 1fr;
+  grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);
   gap:var(--gap);
   min-height:0;
 }
@@ -320,7 +320,7 @@ kbd{
 
 .arp-controls{
   display:grid;
-  grid-template-columns:1.3fr .8fr 1fr .6fr 1.3fr;
+  grid-template-columns:minmax(0,1.3fr) minmax(0,.8fr) minmax(0,1fr) minmax(0,.6fr) minmax(0,1.3fr);
   gap:10px;
   align-items:end;
 }
@@ -347,7 +347,7 @@ kbd{
 #recordTime{font-variant-numeric:tabular-nums}
 .recorder-actions{
   display:grid;
-  grid-template-columns:repeat(4,minmax(0,1fr)) 1.6fr;
+  grid-template-columns:repeat(4,minmax(0,1fr)) minmax(0,1.6fr);
   gap:9px;
 }
 .recorder-actions button{padding:0 4px;overflow:hidden;text-overflow:ellipsis}
@@ -469,6 +469,7 @@ input[type="range"]::-moz-range-thumb{
 .key-num{display:none;font-family:var(--sans);font-size:18px}
 .key-note{align-self:flex-end;color:var(--ink-dim)}
 .key.is-active{background:var(--uv)}
+.key.is-active .key-note{color:var(--ink)}
 
 .piano-keyboard{
   flex:1;min-height:0;
