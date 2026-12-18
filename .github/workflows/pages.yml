@@ -11,8 +11,11 @@ permissions:
   pages: write
   id-token: write
 
+# Pull requests get a group of their own, so a check on one branch is never
+# cancelled by a check on another; pushes to main share one group, so only
+# the newest deploy runs.
 concurrency:
-  group: pages
+  group: pages-${{ github.event_name == 'pull_request' && github.ref || 'deploy' }}
   cancel-in-progress: true
 
 jobs:
@@ -26,11 +29,15 @@ jobs:
         with:
           node-version: '20'
       - name: Syntax checks
-        run: node --check src/main.js && node --check scripts/check.js
+        run: for f in src/*.js scripts/*.js tests/*.cjs; do node --check "$f"; done
       - name: Static checks
         run: node scripts/check.js
       - name: Diff whitespace check
         run: git diff --check
+      - name: Browser tests
+        run: |
+          npm install --no-save --no-package-lock playwright@1.58.2
+          node --test tests/browser.test.cjs
 
   deploy:
     needs: check

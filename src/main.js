@@ -15,7 +15,9 @@
   const PIANO_WHITE_OFFSETS = [0, 2, 4, 5, 7, 9, 11, 12, 14, 16, 17, 19, 21, 23];
   const PIANO_BLACK_OFFSETS = [1, 3, 6, 8, 10, 13, 15, 18, 20, 22];
   const PIANO_BLACK_POSITIONS = [1, 2, 4, 5, 6, 8, 9, 11, 12, 13];
-  const PAGE_TITLES = { OSC: 'OSCILLATORS', FILTER: 'FILTER', ENV: 'ENVELOPES', LFO: 'MODULATION', FX: 'EFFECTS' };
+  const PAGE_TITLES = { OSC: 'OSCILLATORS', FILTER: 'FILTER', ENV: 'ENVELOPES', LFO: 'LFO', FX: 'EFFECTS', ARP: 'ARPEGGIATOR', REC: 'RECORDER' };
+  const PHONE_ONLY_PAGES = new Set(['ARP', 'REC']);
+  const DESKTOP_QUERY = '(min-width: 860px)';
   const RATE_BEATS = { '1/4': 1, '1/8': 0.5, '1/16': 0.25, '1/32': 0.125 };
 
   const DEFAULT_PATCH = {
@@ -249,12 +251,17 @@
   const pageTabs = [...document.querySelectorAll('.page-tab')];
   const controlInputs = [...document.querySelectorAll('[data-param]')];
   const scope = $('scope');
+  const SCOPE_COLORS = { grid: 'rgba(10,10,10,.12)', bar: '#0a0a0a' };
+  function readScopeColors() { const styles = getComputedStyle(document.documentElement); SCOPE_COLORS.grid = styles.getPropertyValue('--lcd-off').trim() || SCOPE_COLORS.grid; SCOPE_COLORS.bar = styles.getPropertyValue('--lcd-on').trim() || SCOPE_COLORS.bar; }
+  // The track fill follows the thumb through --p (0…1), see .range styles.
+  function paintRange(input) { const min = Number(input.min || 0); const max = Number(input.max || 1); const span = max - min || 1; input.style.setProperty('--p', String(clamp((Number(input.value) - min) / span, 0, 1))); }
   const scopeCtx = scope.getContext('2d');
 
   let octave = 3;
   let lastMidi = null;
   let currentPreset = 'FAT BASS';
   let keyboardView = 'pads';
+  let currentPage = 'OSC';
   let customPatch = null;
   let patch = clonePatch(DEFAULT_PATCH);
   let arpSettings = clonePatch(DEFAULT_ARP);
@@ -590,11 +597,11 @@
       for (const value of this.frequencyData) peak = Math.max(peak, value / 255);
       return peak;
     }
-    drawSpectrum(context, width, height) {
-      context.clearRect(0, 0, width, height); context.strokeStyle = 'rgba(169,243,211,.08)'; context.lineWidth = 1;
+    drawSpectrum(context, width, height, colors = SCOPE_COLORS) {
+      context.clearRect(0, 0, width, height); context.strokeStyle = colors.grid; context.lineWidth = 1;
       for (let y = 12; y < height; y += 15) { context.beginPath(); context.moveTo(0, y + 0.5); context.lineTo(width, y + 0.5); context.stroke(); }
       if (!this.analyser || !this.frequencyData) return;
-      const bars = Math.min(72, this.frequencyData.length); const barWidth = width / bars; context.fillStyle = 'rgba(169,243,211,.78)';
+      const bars = Math.min(72, this.frequencyData.length); const barWidth = width / bars; context.fillStyle = colors.bar;
       for (let i = 0; i < bars; i += 1) {
         const value = this.frequencyData[Math.floor(i * this.frequencyData.length / bars)] / 255; const barHeight = Math.max(1, value * (height - 6));
         context.fillRect(i * barWidth, height - barHeight, Math.max(1, barWidth - 1), barHeight);
@@ -756,13 +763,14 @@
     $('octaveReadout').textContent = `OCT ${octave}`; $('octaveControlLabel').textContent = `OCT ${octave}`;
   }
   function renderControls() {
-    controlInputs.forEach(input => { const value = getPath(patch, input.dataset.param); input.value = String(value); const output = $(`${input.id}Value`); if (output) output.textContent = formatValue(input, Number(value)); });
+    controlInputs.forEach(input => { const value = getPath(patch, input.dataset.param); input.value = String(value); paintRange(input); const output = $(`${input.id}Value`); if (output) output.textContent = formatValue(input, Number(value)); });
     $('presetSelect').value = currentPreset; $('presetReadout').textContent = currentPreset;
     $('muteButton').classList.toggle('is-muted', Boolean(patch.fx.muted)); $('muteButton').setAttribute('aria-pressed', String(Boolean(patch.fx.muted))); $('muteButton').textContent = patch.fx.muted ? 'UNMUTE' : 'MUTE'; updateKeyLabels();
   }
   function renderArp() {
     $('arpToggle').classList.toggle('is-active', arpSettings.enabled); $('arpToggle').setAttribute('aria-pressed', String(arpSettings.enabled)); $('arpToggle').textContent = arpSettings.enabled ? 'ON' : 'OFF';
     $('arpBpm').value = String(arpSettings.bpm); $('arpBpmValue').textContent = String(arpSettings.bpm); $('arpRate').value = arpSettings.rate; $('arpPattern').value = arpSettings.pattern; $('arpOctaves').value = String(arpSettings.octaves); $('arpGate').value = String(arpSettings.gate); $('arpGateValue').textContent = `${Math.round(arpSettings.gate * 100)}%`;
+    paintRange($('arpBpm')); paintRange($('arpGate'));
   }
   function markCustom() { currentPreset = 'CUSTOM'; $('presetSelect').value = currentPreset; $('presetReadout').textContent = currentPreset; }
   function applyPatch(nextPatch, name, message) {
@@ -801,14 +809,22 @@
   function setKeyboardView(view, shouldPersist = true) {
     const nextView = view === 'piano' ? 'piano' : 'pads'; if (nextView !== keyboardView) releaseAllInputNotes(); keyboardView = nextView; const pianoActive = keyboardView === 'piano';
     $('keyboardGrid').hidden = pianoActive; $('pianoKeyboard').hidden = !pianoActive; $('padsViewButton').classList.toggle('is-active', !pianoActive); $('pianoViewButton').classList.toggle('is-active', pianoActive);
-    $('padsViewButton').setAttribute('aria-pressed', String(!pianoActive)); $('pianoViewButton').setAttribute('aria-pressed', String(pianoActive)); $('keyboardEyebrow').textContent = pianoActive ? '2 octave piano' : '16 chromatic pads';
+    $('padsViewButton').setAttribute('aria-pressed', String(!pianoActive)); $('pianoViewButton').setAttribute('aria-pressed', String(pianoActive)); $('keyboardEyebrow').textContent = pianoActive ? 'two octaves' : '16 chromatic pads';
     $('keyMapHint').innerHTML = pianoActive ? '<kbd>Z S X D C V G B H N J M</kbd> <kbd>Q 2 W 3 E R 5 T 6 Y 7 U</kbd>' : '<kbd>1 2 3 4</kbd> <kbd>Q W E R</kbd> <kbd>A S D F</kbd> <kbd>Z X C V</kbd>';
     if (shouldPersist) persist(); setStatus(pianoActive ? 'Two octave piano ready' : 'Chromatic pads ready');
   }
   function changeOctave(delta) { releaseAllInputNotes(); octave = clamp(octave + delta, 1, 7); updateKeyLabels(); persist(); setStatus(`Octave ${octave}`); }
   function setPage(page) {
+    // ARP and REC are pages only on the phone layout; on desktop they are always on screen.
+    if (PHONE_ONLY_PAGES.has(page) && window.matchMedia(DESKTOP_QUERY).matches) page = 'OSC';
+    if (!PAGE_TITLES[page]) page = 'OSC';
+    currentPage = page; $('instrument').dataset.page = page;
     pageTabs.forEach(tab => { const active = tab.dataset.page === page; tab.classList.toggle('is-active', active); tab.setAttribute('aria-selected', String(active)); });
     document.querySelectorAll('[data-page-panel]').forEach(panel => { panel.hidden = panel.dataset.pagePanel !== page; panel.classList.toggle('is-active', panel.dataset.pagePanel === page); }); $('pageTitle').textContent = PAGE_TITLES[page] || page;
+  }
+  function updateThemeButton() {
+    const name = window.microTheme ? window.microTheme.name(window.microTheme.current()) : 'sticker';
+    $('themeName').textContent = name; $('themeButton').setAttribute('aria-label', `Colour theme: ${name}. Change theme`);
   }
   function editableTarget(targetElement) { if (!targetElement) return false; const tag = targetElement.tagName; return tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA' || targetElement.isContentEditable; }
 
@@ -837,7 +853,11 @@
   }
   function bindControls() {
     pageTabs.forEach(tab => tab.addEventListener('click', () => setPage(tab.dataset.page)));
-    controlInputs.forEach(input => input.addEventListener('input', () => { setPath(patch, input.dataset.param, Number(input.value)); markCustom(); const output = $(`${input.id}Value`); if (output) output.textContent = formatValue(input, Number(input.value)); engine.updatePatch(patch); persist(); }));
+    const desktopQuery = window.matchMedia(DESKTOP_QUERY); const leavePhonePage = () => { if (desktopQuery.matches && PHONE_ONLY_PAGES.has(currentPage)) setPage('OSC'); };
+    if (desktopQuery.addEventListener) desktopQuery.addEventListener('change', leavePhonePage); else desktopQuery.addListener(leavePhonePage);
+    $('themeButton').addEventListener('click', () => { if (!window.microTheme) return; const next = window.microTheme.set(window.microTheme.next()); setStatus(`Theme: ${window.microTheme.name(next)}`); });
+    window.addEventListener('themechange', () => { readScopeColors(); updateThemeButton(); });
+    controlInputs.forEach(input => input.addEventListener('input', () => { setPath(patch, input.dataset.param, Number(input.value)); paintRange(input); markCustom(); const output = $(`${input.id}Value`); if (output) output.textContent = formatValue(input, Number(input.value)); engine.updatePatch(patch); persist(); }));
     $('presetSelect').addEventListener('change', event => { const name = event.target.value; if (name === 'CUSTOM' && customPatch) applyPatch(customPatch, 'CUSTOM', 'Custom patch loaded'); else if (PRESETS[name]) applyPatch(PRESETS[name], name, `${name} loaded`); else { event.target.value = currentPreset; setStatus('Save a custom patch first', 'warn'); } });
     $('saveButton').addEventListener('click', () => { customPatch = clonePatch(patch); currentPreset = 'CUSTOM'; persist(); renderControls(); setStatus('Custom patch saved locally with delay and reverb'); });
     $('resetButton').addEventListener('click', () => applyPatch(PRESETS['FAT BASS'], 'FAT BASS', 'FAT BASS restored'));
@@ -845,11 +865,11 @@
     $('muteButton').addEventListener('click', () => { patch.fx.muted = !patch.fx.muted; engine.updatePatch(patch); persist(); renderControls(); setStatus(patch.fx.muted ? 'Master muted' : 'Master unmuted'); });
     $('octaveDown').addEventListener('click', () => changeOctave(-1)); $('octaveUp').addEventListener('click', () => changeOctave(1)); $('padsViewButton').addEventListener('click', () => setKeyboardView('pads')); $('pianoViewButton').addEventListener('click', () => setKeyboardView('piano'));
     $('arpToggle').addEventListener('click', () => arpeggiator.setEnabled(!arpSettings.enabled));
-    $('arpBpm').addEventListener('input', event => { arpSettings.bpm = Number(event.target.value); $('arpBpmValue').textContent = String(arpSettings.bpm); arpeggiator.restart(); persist(); });
+    $('arpBpm').addEventListener('input', event => { arpSettings.bpm = Number(event.target.value); paintRange(event.target); $('arpBpmValue').textContent = String(arpSettings.bpm); arpeggiator.restart(); persist(); });
     $('arpRate').addEventListener('change', event => { arpSettings.rate = event.target.value; arpeggiator.restart(); persist(); });
     $('arpPattern').addEventListener('change', event => { arpSettings.pattern = event.target.value; arpeggiator.restart(); persist(); });
     $('arpOctaves').addEventListener('change', event => { arpSettings.octaves = Number(event.target.value); arpeggiator.restart(); persist(); });
-    $('arpGate').addEventListener('input', event => { arpSettings.gate = Number(event.target.value); $('arpGateValue').textContent = `${Math.round(arpSettings.gate * 100)}%`; persist(); });
+    $('arpGate').addEventListener('input', event => { arpSettings.gate = Number(event.target.value); paintRange(event.target); $('arpGateValue').textContent = `${Math.round(arpSettings.gate * 100)}%`; persist(); });
     $('recordButton').addEventListener('click', () => recorder.start()); $('stopButton').addEventListener('click', () => recorder.stop()); $('playButton').addEventListener('click', () => recorder.play()); $('clearButton').addEventListener('click', () => { recorder.clear(); setStatus('Recording cleared'); }); $('exportButton').addEventListener('click', () => recorder.export());
     $('audioStart').addEventListener('click', async () => {
       $('audioStart').disabled = true; setStatus('Starting audio…');
@@ -862,13 +882,13 @@
     });
   }
   function drawFrame() {
-    engine.drawSpectrum(scopeCtx, scope.width, scope.height); const level = engine.meter(); $('meterFill').style.width = `${Math.round(level * 100)}%`; $('voiceReadout').textContent = `${engine.voiceCount()} / ${Math.round(patch.fx.polyphony)}`; window.requestAnimationFrame(drawFrame);
+    engine.drawSpectrum(scopeCtx, scope.width, scope.height, SCOPE_COLORS); const level = engine.meter(); $('meterFill').style.width = `${Math.round(level * 100)}%`; $('voiceReadout').textContent = `${engine.voiceCount()} / ${Math.round(patch.fx.polyphony)}`; window.requestAnimationFrame(drawFrame);
   }
 
   bindPointerKeys(); bindKeyboard(); bindControls();
   window.addEventListener('blur', releaseAllInputNotes);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') { releaseAllInputNotes(); if (recorder.isPlaying) recorder.stopPlayback(); } else { engine.visibleAgain(); if (engine.ctx && engine.ctx.state !== 'running') setStatus('Tap START AUDIO to resume', 'warn'); } });
-  renderControls(); renderArp(); setPage('OSC'); setKeyboardView(keyboardView, false); recorder.setState('idle', 'IDLE'); drawFrame();
+  readScopeColors(); updateThemeButton(); renderControls(); renderArp(); setPage('OSC'); setKeyboardView(keyboardView, false); recorder.setState('idle', 'IDLE'); drawFrame();
 
   window.microSynth = {
     engine, recorder, arpeggiator,
@@ -877,6 +897,7 @@
     releaseAll: releaseAllInputNotes,
     setKeyboardView,
     setArpEnabled: enabled => arpeggiator.setEnabled(enabled),
-    getState: () => ({ patch: clonePatch(patch), arp: clonePatch(arpSettings), octave, keyboardView, currentPreset, lastNote: midiName(lastMidi), heldNotes: activeNotes.size, voices: engine.voiceCount(), recorder: { recording: recorder.isRecording, playing: recorder.isPlaying, duration: recorder.duration, frames: recorder.frames } })
+    setPage,
+    getState: () => ({ page: currentPage, patch: clonePatch(patch), arp: clonePatch(arpSettings), octave, keyboardView, currentPreset, lastNote: midiName(lastMidi), heldNotes: activeNotes.size, voices: engine.voiceCount(), recorder: { recording: recorder.isRecording, playing: recorder.isPlaying, duration: recorder.duration, frames: recorder.frames } })
   };
 })();
