@@ -5,8 +5,9 @@ name: Deploy micro-synth to Cloudflare
 # variables → Actions:
 #   secret   CLOUDFLARE_API_TOKEN   (token that may edit Workers scripts)
 #   variable CLOUDFLARE_ACCOUNT_ID
-#   variable SITE_URL               (optional: the custom domain, to check
-#                                    the live files after a deploy)
+#   variable SITE_URL               https://micro-synth.ddbuild.dev, set once
+#                                    that domain is attached to the worker;
+#                                    then each deploy checks the live files
 # Until the token and account id are set, the deploy is skipped with a note
 # and main stays green.
 

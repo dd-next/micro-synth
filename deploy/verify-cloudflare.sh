@@ -1,6 +1,6 @@
 #!/bin/sh
 # Compare what the live site serves with this checkout, file by file.
-# Usage: SITE_URL=https://synth.example.com sh deploy/verify-cloudflare.sh
+# Usage: SITE_URL=https://micro-synth.ddbuild.dev sh deploy/verify-cloudflare.sh
 set -eu
 cd "$(dirname "$0")/.."
 
