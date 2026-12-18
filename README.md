@@ -100,10 +100,11 @@ https://OWNER.github.io/micro-synth/
 Cloudflare Workers (`deploy/cloudflare.sh`, settings in
 `cloudflare.config.ts`). It needs the repository secret
 `CLOUDFLARE_API_TOKEN` and the variable `CLOUDFLARE_ACCOUNT_ID`; without them
-the step is skipped with a note. The worker serves only a custom domain added
-in the Cloudflare dashboard. Set the variable `SITE_URL` to that address and
-`deploy/verify-cloudflare.sh` compares the live files with the commit after
-each deploy.
+the step is skipped with a note. The worker serves only its custom domain,
+<https://micro-synth.ddbuild.dev>, attached to the `micro-synth` worker in the
+Cloudflare dashboard (Domains & Routes). With the variable `SITE_URL` set to
+that address, `deploy/verify-cloudflare.sh` compares the live files with the
+commit after each deploy.
 
 ## Checks
 
